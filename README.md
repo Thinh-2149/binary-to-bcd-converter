@@ -1,5 +1,7 @@
 # 8-Bit Binary-to-BCD Converter in SystemVerilog
 
+[Open the interactive lab on GitHub Pages](https://thinh-2149.github.io/systemverilog-binary-to-bcd/)
+
 Follow eight shift-and-add-3 steps as a binary byte becomes three decimal digits.
 
 ## Behavior
