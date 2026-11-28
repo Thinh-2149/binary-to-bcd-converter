@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>8-Bit Binary-to-BCD Converter in SystemVerilog</title><style>:root{--accent:#8ee8ca}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;--bg:#0b171d;--panel:#14272f;--border:#36505a;--text:#eef7f7;--soft:#b0c5cc}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--text);background:radial-gradient(ellipse at 80% 0,#20414a,transparent 58%),var(--bg);min-height:100vh}
+header,main,footer{width:min(100% - 2rem,70rem);margin:auto}header{padding:1rem 0;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem}
+a{color:var(--accent);text-underline-offset:.2em}h1,h2,p{margin:0}h1{font-size:clamp(2.25rem,6.2vw,4.75rem);max-width:18ch;line-height:1.02;letter-spacing:-.06em;margin:.4rem 0 .85rem}h2{font-size:1rem}p,label{color:var(--soft)}
+.hero{padding:2.6rem 0 1.7rem}.kicker{font: .85rem Consolas,monospace;color:var(--accent)}.bench{display:grid;grid-template-columns:minmax(13rem,1fr) minmax(0,2.1fr);gap:1rem;align-items:start}.panel{background:var(--panel);border:1px solid var(--border);border-radius:.8rem;padding:clamp(.8rem,2.5vw,1.3rem);min-width:0}
+.stack{display:grid;gap:.75rem}.row{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.readout{font:700 clamp(1.25rem,4vw,2.5rem) Consolas,monospace;color:var(--accent);overflow-wrap:anywhere}
+button,input,select{font:inherit}button,input[type=number],select{padding:.42rem .6rem;min-height:2.65rem;color:var(--text);background:#0e2028;border:1px solid var(--border);border-radius:.42rem}button{cursor:pointer}button:hover{border-color:var(--accent)}button.primary,button[aria-pressed=true]{background:var(--accent);color:#17262a;border-color:var(--accent);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}input[type=range]{width:100%;accent-color:var(--accent)}input[type=number]{width:100%}.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}.cells button{padding:.25rem .15rem;font: .92rem Consolas,monospace;min-width:0}.cell{background:#0f222a;border:1px solid var(--border);padding:.36rem .4rem;border-radius:.4rem;color:var(--soft);font: .89rem Consolas,monospace;min-width:0;overflow-wrap:anywhere}.lit{border-color:var(--accent);color:var(--accent)}.digits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.digits .cell{display:grid;gap:.3rem}.digits b{font-size:1.52rem;color:var(--text)}
+.note{border-left:2px solid var(--accent);padding-left:.62rem}.list{display:grid;gap:.32rem}.trace-row{display:grid;grid-template-columns:4.8rem minmax(5rem,1fr) 3rem;gap:.4rem;align-items:center}.trace-row b,.trace-row code{font: .9rem Consolas,monospace}.trace-row progress{width:100%;accent-color:var(--accent);grid-column:1/-1;height:.4rem}.history{font:.85rem Consolas,monospace}.wave{background:repeating-linear-gradient(0deg,transparent 0 19px,#35515b80 19px 20px),#0e2028;border:1px solid var(--border);border-radius:.45rem}.wave svg{display:block;width:100%;height:auto}.wave path{stroke:var(--accent);stroke-width:2;fill:none;vector-effect:non-scaling-stroke}footer{padding:1.3rem 0 2rem;color:var(--soft);font-size:.88rem}
+@media(max-width:670px){.bench{grid-template-columns:1fr}.hero{padding-top:1.7rem}}
+</style></head>
+<body><header><strong>Digital Logic Lab</strong><a href="https://github.com/Thinh-2149/systemverilog-binary-to-bcd">Project repository</a></header>
+<main><div class="hero"><p class="kicker">SystemVerilog / Digital arithmetic</p><h1>8-Bit Binary-to-BCD Converter</h1><p>Follow eight shift-and-add-3 steps as a binary byte becomes three decimal digits.</p></div>
+<div class="bench"><section class="panel stack" aria-label="Experiment controls"><h2>Controls</h2><label for="value">Unsigned input byte</label><input id="value" type="number" min="0" max="255" value="99"><div class="row"><button data-value="9">9</button><button data-value="10">10</button><button data-value="99">99</button><button data-value="100">100</button><button data-value="255">255</button></div><label for="step">Conversion stage</label><input id="step" type="range" min="0" max="8" value="8"><div class="row"><button id="prev">Previous step</button><button class="primary" id="next">Next step</button></div></section><section class="panel stack" aria-label="Experiment results"><h2>Input bit stream</h2><div id="bits" class="cells"></div><h2>Packed BCD</h2><output id="result" class="readout" aria-live="polite"></output><div id="digits" class="digits"></div><p id="hint" class="note"></p><h2>Decimal value after each stage</h2><div class="wave" id="wave"></div></section></div></main>
+<footer id="provenance"></footer><script id="data" type="application/json">__LAB_DATA__</script><script>
+const evidence=JSON.parse(document.getElementById('data').textContent);
+const by=id=>document.getElementById(id);
+function cell(text,active){const el=document.createElement('span');el.className='cell'+(active?' lit':'');el.textContent=text;return el;}
+function wave(values,max){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 620 114');svg.setAttribute('role','img');svg.setAttribute('aria-label','Sample trace: '+values.map(x=>x===null?'unknown':x).join(', '));const layer=document.createElementNS(ns,'path');const step=596/Math.max(1,values.length);let d='', previous=null;values.forEach((n,i)=>{if(n===null){previous=null;return;}const x=12+i*step,y=102-90*n/max;d+=(previous===null?' M':' L')+x+' '+y+' H'+(x+step);previous=n;});layer.setAttribute('d',d);svg.append(layer);by('wave').replaceChildren(svg);}
+by('provenance').textContent=evidence.source==='rtl'?"Samples captured by the Icarus Verilog testbench.": 'Reference-model preview. RTL simulation and synthesis results are pending.';
+(function() {
+   let value=99;
+   const numbers=['Hundreds','Tens','Ones'];
+   function digitsAt(packed){return [8,4,0].map(shift=>(packed>>shift)&15);}
+   function render(){
+     const stage=Number(by('step').value), trace=evidence.values[value], current=digitsAt(trace[stage]);
+     by('bits').replaceChildren(...Array.from({length:8},(_,i)=>cell(String((value>>(7-i))&1),i<stage)));
+     by('result').textContent=current.join('')+' · stage '+stage+' / 8';
+     by('digits').replaceChildren(...current.map((n,i)=>{const item=cell(numbers[i],true);const big=document.createElement('b');big.textContent=n+' · '+n.toString(2).padStart(4,'0');item.append(big);return item;}));
+     const adjusted=stage?digitsAt(trace[stage-1]).filter(n=>n>=5).length:0;
+     by('hint').textContent=stage===0?'The packed register starts at 000.': 'Shifted in bit '+((value>>(8-stage))&1)+'. '+(adjusted?'Add 3 applied to '+adjusted+' digit(s) before the shift.':'Every digit was below 5 before the shift.');
+     wave(trace.map(x=>Number(digitsAt(x).join(''))),255);
+   }
+   by('value').addEventListener('input',()=>{if(by('value').checkValidity()&&by('value').value!==''){value=Number(by('value').value);render();}});
+   for(const item of document.querySelectorAll('[data-value]'))item.onclick=()=>{value=Number(item.dataset.value);by('value').value=value;by('step').value=8;render();};
+   by('step').oninput=render;
+   by('prev').onclick=()=>{by('step').stepDown();render();};
+   by('next').onclick=()=>{by('step').stepUp();render();};
+   render();
+ })();
+</script></body></html>
